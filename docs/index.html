@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hello Cloud - LING270: Bài 1, 2, 3</title>
+  <title>Hello Cloud - LING270: Bài 1, 2, 3, 4</title>
   <meta name="description" content="Bài 1 Thực hành Điện toán đám mây: API Hello Cloud trên GitHub Codespaces, đối chiếu 5 đặc tính NIST.">
   <style>
     :root {
@@ -135,7 +135,7 @@
     @media (max-width: 560px) { .feat { grid-template-columns: 1fr; } .art { min-height: 340px; } }
       /* ---------- điều hướng hai cấp + trang Bài 3 ---------- */
     html { scroll-padding-top: 132px; }
-    body:not([data-view="home"]) [data-page="home"], body:not([data-view="bai1"]) [data-page="bai1"], body:not([data-view="bai2"]) [data-page="bai2"], body:not([data-view="bai3"]) [data-page="bai3"] { display: none !important; }
+    body:not([data-view="home"]) [data-page="home"], body:not([data-view="bai1"]) [data-page="bai1"], body:not([data-view="bai2"]) [data-page="bai2"], body:not([data-view="bai3"]) [data-page="bai3"], body:not([data-view="bai4"]) [data-page="bai4"] { display: none !important; }
     .subnav { border-top: 1px solid var(--line); }
     .subnav.empty { display: none; }
     .subnav .wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 46px; padding-top: 7px; padding-bottom: 7px; }
@@ -162,8 +162,9 @@
         <a href="#bai1" data-p="bai1">Bài 1</a>
         <a href="#bai2" data-p="bai2">Bài 2</a>
         <a href="#bai3" data-p="bai3">Bài 3</a>
+<a href="#bai4" data-p="bai4">Bài 4</a>
       </nav>
-    <span class="chip">LING270 · Bài 1, 2, 3</span>
+    <span class="chip">LING270 · Bài 1, 2, 3, 4</span>
   </div>
   <div class="subnav empty" id="subnav"><div class="wrap" id="sublinks"></div></div>
 </header>
@@ -557,6 +558,76 @@ DELETE /notes/:id           -> 204</div>
           <p><b>3. Mục tiêu chung của con số 3 và khác biệt đơn vị nhân bản?</b> Mục tiêu là chịu lỗi và sẵn sàng cao: mất một nút vẫn còn ít nhất hai bản. Atlas nhân bản toàn bộ dữ liệu lên mỗi nút; HDFS nhân bản từng khối của tệp và rải trên nhiều DataNode.</p>
         </div>
       </section>
+<section id="bai4" data-page="bai4">
+<h2 class="sec-t">Bài 4: Bảo mật ứng dụng đám mây</h2>
+<p class="sec-s">Khóa API ghi chú bằng ba lớp: bí mật không nằm trong mã, người dùng phải đăng nhập (JWT) và chỉ thấy dữ liệu của mình, các thành phần phụ thuộc và image được quét lỗ hổng.</p>
+<div class="kpis">
+<div class="card kpi"><b>0 chuỗi thật</b><span>Lịch sử Git không chứa chuỗi kết nối thật; Push protection và Dependabot alerts đã bật</span></div>
+<div class="card kpi"><b>401 / 404 / 429</b><span>Không token; người dùng khác đọc ghi chú; đăng nhập sai từ lần thứ 21</span></div>
+<div class="card kpi"><b>10 và 479 HIGH</b><span>node:22-alpine (290 MB) so với node:22 (1,67 GB, thêm 20 CRITICAL)</span></div>
+</div>
+<h3>Sản phẩm</h3>
+<ul class="api">
+<li>Commit <code>Bai 4</code>: <a href="https://github.com/LuuLyCong/notes-api-2324802010011/commit/575ace4">github.com/LuuLyCong/notes-api-2324802010011/commit/575ace4</a></li>
+<li>Mã nguồn: <code>src/models/user.js</code>, <code>src/routes/auth.js</code>, <code>src/middleware/auth.js</code>, <code>src/routes/notes.js</code>, <code>src/app.js</code></li>
+<li>Bí mật (MONGODB_URI, SUPABASE_URL, SUPABASE_SERVICE_KEY, JWT_SECRET) nằm trong Codespaces Secrets; <code>.env</code> nằm trong <code>.gitignore</code> và không commit.</li>
+</ul>
+<div id="b4-bimat">
+<h3>Phần A: quản lý bí mật</h3>
+<div class="tw"><table>
+<thead><tr><th>Việc</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td>Tìm bí mật trong lịch sử Git (<code>git log --all -p | grep -iE "mongodb\+srv|supabase|secret"</code>)</td><td>41 dòng khớp, toàn tên biến và tên gói; 0 chuỗi kết nối thật</td></tr>
+<tr><td>Codespaces Secrets</td><td>Đủ 4 secret, cấp cho repo; sau Rebuild cả 4 biến có sẵn trong môi trường</td></tr>
+<tr><td>Secret Protection, Push protection, Dependabot alerts</td><td>Đã bật; Dependabot hiện 0 cảnh báo mở</td></tr>
+</tbody>
+</table></div>
+</div>
+<div id="b4-auth">
+<h3>Phần B: xác thực, phân quyền và kiểm thử</h3>
+<p>Mật khẩu băm bằng bcryptjs (cost 10); JWT HS256 hết hạn sau 1 giờ; mọi truy vấn ghi chú lọc theo <code>owner</code> (6 chỗ); <code>helmet</code>, <code>express-rate-limit</code> (20 lần mỗi 15 phút cho <code>/auth</code>) và <code>sanitizeFilter</code> của Mongoose.</p>
+<div class="tw"><table>
+<thead><tr><th>Tình huống</th><th>Mã trả về</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td><code>GET /notes</code> không token</td><td>401</td><td>Đạt</td></tr>
+<tr><td><code>GET /notes</code> có token hợp lệ</td><td>200</td><td>Đạt</td></tr>
+<tr><td>Đăng nhập với email là đối tượng <code>{"$gt":""}</code></td><td>401</td><td>Đạt</td></tr>
+<tr><td>Người dùng 2 đọc hoặc xóa ghi chú của người dùng 1</td><td>404</td><td>Đạt, không lộ ghi chú có tồn tại</td></tr>
+<tr><td>25 lần đăng nhập sai liên tiếp</td><td>20 lần 401, rồi 5 lần 429</td><td>Đạt, từ lần thứ 21 bị chặn</td></tr>
+</tbody>
+</table></div>
+</div>
+<div id="b4-scan">
+<h3>Phần C: quét lỗ hổng</h3>
+<p><code>npm audit --omit=dev</code> báo 0 lỗ hổng. Trivy quét hai image dựng từ cùng mã nguồn.</p>
+<div class="tw"><table>
+<thead><tr><th>Image</th><th>Kích thước</th><th>HIGH</th><th>CRITICAL</th></tr></thead>
+<tbody>
+<tr><td>node:22-alpine</td><td>290 MB</td><td>10</td><td>0</td></tr>
+<tr><td>node:22 (Debian 12.15)</td><td>1,67 GB</td><td>479 (469 hệ điều hành và 10 gói Node.js)</td><td>20</td></tr>
+</tbody>
+</table></div>
+<p class="note">Cả 10 HIGH của bản Alpine nằm ở các gói Node.js (brace-expansion, ip-address, pacote, picomatch, sigstore) và cũng xuất hiện ở bản Debian; lớp hệ điều hành Alpine có 0 lỗ hổng HIGH hoặc CRITICAL.</p>
+</div>
+<div id="b4-risk">
+<h3>Phần D: Network Access 0.0.0.0/0 của Atlas</h3>
+<div class="tw"><table>
+<thead><tr><th>Nội dung</th><th>Phân tích</th></tr></thead>
+<tbody>
+<tr><td>Rủi ro cụ thể</td><td>Mọi địa chỉ IP đều tới được cổng cluster; chỉ còn tên người dùng và mật khẩu làm lớp chắn nên có thể bị dò mật khẩu hoặc khai thác chuỗi kết nối nếu lộ.</td></tr>
+<tr><td>Biện pháp bù trừ</td><td>Người dùng chỉ có quyền readWrite trên một cơ sở dữ liệu; mật khẩu ngẫu nhiên; Atlas bắt buộc TLS; bí mật không nằm trong mã.</td></tr>
+<tr><td>Phương án tốt hơn</td><td>Danh sách IP tĩnh của máy chủ ứng dụng; Private Endpoint hoặc VPC peering (thường cần gói trả phí).</td></tr>
+</tbody>
+</table></div>
+</div>
+<div id="b4-hoi" class="b3q">
+<h3>Câu hỏi phản biện</h3>
+<p><b>1. Token JWT 1 giờ bị lộ thì sao?</b> Hiện chưa thu hồi được vì máy chủ không lưu token; token vẫn dùng được đến khi hết hạn. Cách khắc phục là thêm <code>jti</code> và danh sách thu hồi (Redis hoặc MongoDB có TTL), hoặc dùng access token 5 đến 15 phút kèm refresh token. Chi phí: thêm một lần tra cứu mỗi yêu cầu, thêm hạ tầng, mất tính không trạng thái, phải viết thêm endpoint làm mới token.</p>
+<p><b>2. Vì sao Alpine ít lỗ hổng?</b> Alpine nhỏ (musl, BusyBox, ít gói) nên có ít mã để bị báo lỗi hơn Debian đầy đủ. Ít lỗ hổng được báo cáo chưa chắc an toàn hơn: Trivy chỉ thấy lỗ hổng đã biết, không thấy lỗi logic hay cấu hình sai, và mức khai thác được còn tùy gói có chạy hay không.</p>
+<p><b>3. Trách nhiệm chia sẻ.</b> MongoDB và Supabase lo hạ tầng vật lý, vá nền tảng, TLS và mã hóa lưu trữ, sao lưu. Nhóm phát triển lo giữ bí mật, quyền tối thiểu của người dùng cơ sở dữ liệu, cấu hình Network Access và bucket, xác thực và phân quyền ứng dụng, cập nhật thư viện và image, giám sát.</p>
+</div>
+</section>
+
   </div>
 
   <footer>
@@ -580,7 +651,8 @@ DELETE /notes/:id           -> 204</div>
     home: [],
     bai1: [['nist', '5 đặc tính NIST'], ['so-lieu', 'Số liệu'], ['so-sanh', 'So sánh'], ['minh-chung', 'Minh chứng']],
     bai2: [['bai2', 'Tổng quan']],
-    bai3: [['bai3', 'Tổng quan'], ['b3-api', 'API và kiểm thử'], ['b3-explain', 'Đo chỉ mục'], ['b3-atlas', 'Atlas và HDFS'], ['b3-hoi', 'Câu hỏi phản biện']]
+    bai3: [['bai3', 'Tổng quan'], ['b3-api', 'API và kiểm thử'], ['b3-explain', 'Đo chỉ mục'], ['b3-atlas', 'Atlas và HDFS'], ['b3-hoi', 'Câu hỏi phản biện']],
+bai4: [['bai4', 'Tổng quan'], ['b4-bimat', 'Bí mật'], ['b4-auth', 'Xác thực và kiểm thử'], ['b4-scan', 'Quét lỗ hổng'], ['b4-risk', 'Rủi ro Atlas'], ['b4-hoi', 'Câu hỏi phản biện']]
   };
   Array.prototype.forEach.call(document.querySelectorAll('#bai2 h3'), function (h, i) {
     h.id = 'b2-' + (i + 1); PAGES.bai2.push(['b2-' + (i + 1), h.textContent.trim()]);
