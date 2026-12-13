@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hello Cloud - LING270: Bài 1, 2, 3, 4, 5</title>
+  <title>Hello Cloud - LING270: Bài 1, 2, 3, 4, 5, 6</title>
   <meta name="description" content="Bài 1 Thực hành Điện toán đám mây: API Hello Cloud trên GitHub Codespaces, đối chiếu 5 đặc tính NIST.">
   <style>
     :root {
@@ -135,7 +135,7 @@
     @media (max-width: 560px) { .feat { grid-template-columns: 1fr; } .art { min-height: 340px; } }
       /* ---------- điều hướng hai cấp + trang Bài 3 ---------- */
     html { scroll-padding-top: 132px; }
-    body:not([data-view="home"]) [data-page="home"], body:not([data-view="bai1"]) [data-page="bai1"], body:not([data-view="bai2"]) [data-page="bai2"], body:not([data-view="bai3"]) [data-page="bai3"], body:not([data-view="bai4"]) [data-page="bai4"], body:not([data-view="bai5"]) [data-page="bai5"] { display: none !important; }
+    body:not([data-view="home"]) [data-page="home"], body:not([data-view="bai1"]) [data-page="bai1"], body:not([data-view="bai2"]) [data-page="bai2"], body:not([data-view="bai3"]) [data-page="bai3"], body:not([data-view="bai4"]) [data-page="bai4"], body:not([data-view="bai5"]) [data-page="bai5"], body:not([data-view="bai6"]) [data-page="bai6"] { display: none !important; }
     .subnav { border-top: 1px solid var(--line); }
     .subnav.empty { display: none; }
     .subnav .wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 46px; padding-top: 7px; padding-bottom: 7px; }
@@ -164,8 +164,9 @@
         <a href="#bai3" data-p="bai3">Bài 3</a>
 <a href="#bai4" data-p="bai4">Bài 4</a>
 <a href="#bai5" data-p="bai5">Bài 5</a>
+<a href="#bai6" data-p="bai6">Bài 6</a>
       </nav>
-    <span class="chip">LING270 · Bài 1, 2, 3, 4, 5</span>
+    <span class="chip">LING270 · Bài 1, 2, 3, 4, 5, 6</span>
   </div>
   <div class="subnav empty" id="subnav"><div class="wrap" id="sublinks"></div></div>
 </header>
@@ -738,6 +739,89 @@ DELETE /notes/:id           -> 204</div>
 </div>
 </div>
 </section>
+<section id="bai6" data-page="bai6">
+<h2 class="sec-t">Bài 6: Giám sát, chịu lỗi và đảm bảo chất lượng dịch vụ</h2>
+<p class="sec-s">Gắn "giác quan" cho API: health check, số đo Prometheus hiển thị trên Grafana, kiểm thử tải k6, giám sát bên ngoài bằng UptimeRobot và diễn tập hai sự cố để đo MTTD, MTTR.</p>
+<div class="kpis">
+<div class="card kpi"><b>7,35 ms / 48,75 ms</b><span>p95 của k6: compose (Codespace) / Vercel, ngưỡng 800 ms</span></div>
+<div class="card kpi"><b>0,00 %</b><span>Tỉ lệ lỗi k6 ở cả hai môi trường, ngưỡng 1 %</span></div>
+<div class="card kpi"><b>5 ph 22 s / 6 ph 37 s</b><span>MTTD / MTTR của sự cố 2 (mục tiêu 10 / 15 phút)</span></div>
+</div>
+<h3>Sản phẩm</h3>
+<ul class="api">
+<li>Status page công khai: <a href="https://stats.uptimerobot.com/DlvEbqD45w">stats.uptimerobot.com/DlvEbqD45w</a></li>
+<li>Health check trên Vercel: <a href="https://notes-api-2324802010011.vercel.app/health">notes-api-2324802010011.vercel.app/health</a></li>
+<li>Mã nguồn: <a href="https://github.com/LuuLyCong/notes-api-2324802010011/commit/d59f9d4">commit d59f9d4</a>, <code>src/db.js</code>, <code>src/metrics.js</code>, <code>monitoring/</code>, <code>docker-compose.yml</code>, <code>api/index.js</code></li>
+</ul>
+<div id="b6-a">
+<h3>Phần A: health check và chịu lỗi</h3>
+<p><code>connectDB</code> thử lại tối đa 5 lần với thời gian chờ 500 ms × 2<sup>lần thử</sup>. Trên Vercel, <code>api/index.js</code> chỉ thử 1 lần mỗi yêu cầu và không để lỗi làm sập hàm. Route <code>/health</code> trả 200 (<code>db: up</code>) khi <code>readyState === 1</code>, ngược lại trả 503 (<code>status: degraded</code>, <code>db: down</code>) kèm <code>uptimeSec</code> và <code>version</code>. Bộ test của Bài 5 vẫn đạt 5/5.</p>
+</div>
+<div id="b6-b">
+<h3>Phần B: Prometheus và Grafana</h3>
+<p><code>src/metrics.js</code> dùng prom-client với histogram <code>http_request_duration_seconds</code> (nhãn method, route, status); <code>/metrics</code> chỉ mở khi <code>ENABLE_METRICS=true</code>. Docker Compose chạy api, Prometheus (9090) và Grafana (3001); Prometheus thu thập mỗi 5 giây. Dashboard "Notes API - Bai 6" có 4 panel: lưu lượng theo route, độ trễ p95, tỉ lệ lỗi 5xx và bộ nhớ tiến trình. Truy vấn 5xx thêm <code>or vector(0)</code> ở tử số để hiển thị 0 % khi chưa có lỗi.</p>
+</div>
+<div id="b6-c">
+<h3>Phần C: kiểm thử tải k6</h3>
+<div class="tw"><table>
+<thead><tr><th>Môi trường</th><th>p95</th><th>Tỉ lệ lỗi</th><th>Số request</th><th>Threshold</th></tr></thead>
+<tbody>
+<tr><td>Compose (Codespace)</td><td>7,35 ms</td><td>0,00 %</td><td>556</td><td>Đạt</td></tr>
+<tr><td>Vercel</td><td>48,75 ms</td><td>0,00 %</td><td>543</td><td>Đạt</td></tr>
+</tbody>
+</table></div>
+<p>Kịch bản 10 người dùng ảo, mỗi người 1 yêu cầu/giây, gọi <code>GET /notes</code> trong 70 giây; ngưỡng <code>p(95)&lt;800</code> và <code>rate&lt;0.01</code>.</p>
+</div>
+<div id="b6-d">
+<h3>Phần D: giám sát ngoài và diễn tập sự cố</h3>
+<p>UptimeRobot kiểm tra <code>/health</code> mỗi 5 phút, cảnh báo qua e-mail và có status page công khai. Sự cố 1: <code>docker compose stop api</code> làm target Prometheus chuyển DOWN và panel Grafana mất dữ liệu, sau đó khởi động lại. Sự cố 2: tạm xóa <code>0.0.0.0/0</code> trong Atlas Network Access.</p>
+<div class="tw"><table>
+<thead><tr><th>Mốc</th><th>Giờ (UTC+7)</th><th>Ý nghĩa</th></tr></thead>
+<tbody>
+<tr><td>T0</td><td>22:29:06</td><td>Xóa 0.0.0.0/0 trên Atlas</td></tr>
+<tr><td>T1</td><td>22:34:28</td><td>UptimeRobot phát hiện và gửi e-mail cảnh báo</td></tr>
+<tr><td>T2</td><td>22:35:43</td><td><code>/health</code> trên Vercel trả 200 trở lại</td></tr>
+</tbody>
+</table></div>
+<p><b>MTTD = T1 − T0 = 5 phút 22 giây; MTTR = T2 − T0 = 6 phút 37 giây.</b></p>
+</div>
+<div id="b6-slo">
+<h3>Bảng SLO</h3>
+<div class="tw"><table>
+<thead><tr><th>Chỉ tiêu</th><th>Mục tiêu</th><th>Compose (Codespace)</th><th>Vercel</th></tr></thead>
+<tbody>
+<tr><td>Độ trễ p95 (k6)</td><td>&lt; 800 ms</td><td>7,35 ms</td><td>48,75 ms</td></tr>
+<tr><td>Tỉ lệ lỗi (k6)</td><td>&lt; 1 %</td><td>0 %</td><td>0 %</td></tr>
+<tr><td>Uptime 24 giờ (UptimeRobot)</td><td>≥ 99 %</td><td>–</td><td>Đang đo (mới có khoảng 35 phút dữ liệu, gồm 5 phút sự cố diễn tập)</td></tr>
+<tr><td>MTTD sự cố 2</td><td>≤ 10 phút</td><td>–</td><td>5 phút 22 giây</td></tr>
+<tr><td>MTTR sự cố 2</td><td>≤ 15 phút</td><td>–</td><td>6 phút 37 giây</td></tr>
+</tbody>
+</table></div>
+</div>
+<div id="b6-hoi" class="b3q">
+<h3>Câu hỏi phản biện</h3>
+<p><b>1. Chu kỳ 5 phút đặt giới hạn dưới nào cho MTTD?</b> Sự cố có thể xảy ra ngay sau một lần kiểm tra nên phải chờ tới gần 5 phút mới bị phát hiện (trung bình khoảng 2,5 phút), cộng thêm thời gian xác nhận và gửi thông báo; thực đo là 5 phút 22 giây. Muốn phát hiện trong 1 phút phải dùng gói trả phí, đồng thời tăng số request vào <code>/health</code> và nguy cơ báo động giả.</p>
+<p><b>2. Vì sao /health chỉ kiểm tra MongoDB?</b> MongoDB là phụ thuộc cốt lõi: mất DB thì hầu hết API không dùng được nên trả 503 là đúng. Supabase chỉ phục vụ phần phụ, lỗi ở đó chỉ làm giảm một phần chức năng. Nếu kiểm tra mọi phụ thuộc, một dịch vụ phụ chết sẽ khiến cả dịch vụ bị coi là chết, dễ báo động giả và bị loại khỏi bộ cân bằng tải; <code>/health</code> cũng chậm hơn và dễ gây lỗi dây chuyền. Nên tách endpoint kiểm tra chi tiết (readiness) khỏi <code>/health</code>.</p>
+<p><b>3. Thử lại có lùi thời gian giúp gì, hại gì?</b> Lùi thời gian giúp Atlas có thời gian hồi phục và dịch vụ tự kết nối lại mà không bắn dồn dập vào DB. Nhưng nếu hàng nghìn phiên bản cùng thử lại theo cùng lịch thì chúng đồng loạt gọi vào một lúc (thundering herd) và làm DB vừa hồi phục lại quá tải. Cải tiến: thêm jitter (độ ngẫu nhiên) vào thời gian chờ, đặt trần thời gian chờ và số lần thử, dùng circuit breaker.</p>
+</div>
+<div id="b6-anh">
+<h3>Ảnh minh chứng Bài 6</h3>
+<div class="gallery">
+<figure><a href="images/b6-04-health-200.jpg"><img src="images/b6-04-health-200.jpg" alt="/health trả 200" loading="lazy"></a><figcaption><b>/health trả 200</b> Chạy cục bộ: <code>{"status":"ok","db":"up"}</code> và số đo <code>/metrics</code>.</figcaption></figure>
+<figure><a href="images/b6-01-grafana.jpg"><img src="images/b6-01-grafana.jpg" alt="Dashboard Grafana 4 panel" loading="lazy"></a><figcaption><b>Dashboard Grafana 4 panel</b> Lưu lượng theo route, p95, tỉ lệ lỗi 5xx (0 %) và bộ nhớ sau khi chạy k6.</figcaption></figure>
+<figure><a href="images/b6-02-k6-compose.jpg"><img src="images/b6-02-k6-compose.jpg" alt="k6 trên compose" loading="lazy"></a><figcaption><b>k6 trên compose</b> p95 = 7,35 ms, lỗi 0,00 %, hai threshold đạt.</figcaption></figure>
+<figure><a href="images/b6-03-k6-vercel.jpg"><img src="images/b6-03-k6-vercel.jpg" alt="k6 trên Vercel" loading="lazy"></a><figcaption><b>k6 trên Vercel</b> p95 = 48,75 ms, lỗi 0,00 %, hai threshold đạt.</figcaption></figure>
+<figure><a href="images/b6-05-prom-down.jpg"><img src="images/b6-05-prom-down.jpg" alt="Sự cố 1: target DOWN" loading="lazy"></a><figcaption><b>Sự cố 1: target DOWN</b> Sau <code>docker compose stop api</code>, Prometheus báo lỗi <code>no such host</code>.</figcaption></figure>
+<figure><a href="images/b6-06-atlas-xoa-ip.jpg"><img src="images/b6-06-atlas-xoa-ip.jpg" alt="Sự cố 2: xóa 0.0.0.0/0" loading="lazy"></a><figcaption><b>Sự cố 2: xóa 0.0.0.0/0</b> T0 = 22:29:06, danh sách IP Access List trống.</figcaption></figure>
+<figure><a href="images/b6-07-health-503.jpg"><img src="images/b6-07-health-503.jpg" alt="/health trả 503" loading="lazy"></a><figcaption><b>/health trả 503</b> Vercel trả <code>{"status":"degraded","db":"down"}</code> khi mất kết nối Atlas.</figcaption></figure>
+<figure><a href="images/b6-08-uptimerobot-down.jpg"><img src="images/b6-08-uptimerobot-down.jpg" alt="UptimeRobot phát hiện sự cố" loading="lazy"></a><figcaption><b>UptimeRobot phát hiện sự cố</b> Monitor chuyển Down (503 Service Unavailable).</figcaption></figure>
+<figure><a href="images/b6-11-email-canh-bao.jpg"><img src="images/b6-11-email-canh-bao.jpg" alt="E-mail cảnh báo" loading="lazy"></a><figcaption><b>E-mail cảnh báo</b> Incident started at 2026-12-13 15:34:28 UTC (T1 = 22:34:28 giờ Việt Nam).</figcaption></figure>
+<figure><a href="images/b6-09-incident-resolved.jpg"><img src="images/b6-09-incident-resolved.jpg" alt="Incident đã Resolved" loading="lazy"></a><figcaption><b>Incident đã Resolved</b> Bắt đầu 22:34:28, kết thúc 22:39:33 (UptimeRobot kiểm tra mỗi 5 phút).</figcaption></figure>
+<figure><a href="images/b6-10-status-page.jpg"><img src="images/b6-10-status-page.jpg" alt="Status page công khai" loading="lazy"></a><figcaption><b>Status page công khai</b> Trang stats.uptimerobot.com/DlvEbqD45w hiển thị trạng thái monitor /health.</figcaption></figure>
+</div>
+</div>
+</section>
+
 
   </div>
 
@@ -764,7 +848,8 @@ DELETE /notes/:id           -> 204</div>
     bai2: [['bai2', 'Tổng quan']],
     bai3: [['bai3', 'Tổng quan'], ['b3-api', 'API và kiểm thử'], ['b3-explain', 'Đo chỉ mục'], ['b3-atlas', 'Atlas và HDFS'], ['b3-hoi', 'Câu hỏi phản biện']],
 bai4: [['bai4', 'Tổng quan'], ['b4-bimat', 'Bí mật'], ['b4-auth', 'Xác thực và kiểm thử'], ['b4-scan', 'Quét lỗ hổng'], ['b4-risk', 'Rủi ro Atlas'], ['b4-hoi', 'Câu hỏi phản biện']],
-    bai5: [['bai5', 'Tổng quan'], ['b5-ci', 'CI'], ['b5-vercel', 'Vercel'], ['b5-azure', 'Azure VM'], ['b5-matran', 'So sánh'], ['b5-hoi', 'Câu hỏi phản biện'], ['b5-anh', 'Ảnh minh chứng']]
+    bai5: [['bai5', 'Tổng quan'], ['b5-ci', 'CI'], ['b5-vercel', 'Vercel'], ['b5-azure', 'Azure VM'], ['b5-matran', 'So sánh'], ['b5-hoi', 'Câu hỏi phản biện'], ['b5-anh', 'Ảnh minh chứng']],
+    bai6: [['bai6', 'Tổng quan'], ['b6-a', 'Health check'], ['b6-b', 'Grafana'], ['b6-c', 'k6'], ['b6-d', 'Sự cố'], ['b6-slo', 'SLO'], ['b6-hoi', 'Câu hỏi phản biện'], ['b6-anh', 'Ảnh minh chứng']]
   };
   Array.prototype.forEach.call(document.querySelectorAll('#bai2 h3'), function (h, i) {
     h.id = 'b2-' + (i + 1); PAGES.bai2.push(['b2-' + (i + 1), h.textContent.trim()]);
